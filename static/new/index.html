@@ -72,6 +72,9 @@
     #editor.on { display: block; }
     #edit-selector { display: none; }
     #edit-selector.on { display: block; }
+    #draft-selector { display: none; }
+    #draft-selector.on { display: block; }
+    .hint { font-size: 0.78rem; color: #999; margin-top: 8px; }
 
     /* この記事を見るリンク */
     #view-link { display: none; font-size: 0.85rem; color: #999; text-decoration: none; margin-top: -10px; margin-bottom: 24px; }
@@ -83,6 +86,13 @@
     #delete-btn { display: none; }
     #delete-btn.on { display: inline-block; }
     #delete-btn:hover { color: #c0392b; }
+    .action-main { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn-sub { background: #fff; color: #555; border: 1px solid #ccc; }
+    .btn-sub:hover { background: #f9f9f9; color: #333; }
+    #draft-btn.off { display: none; }
+    #draft-delete-btn { display: none; }
+    #draft-delete-btn.on { display: inline-block; }
+    #draft-delete-btn:hover { color: #c0392b; }
 
     /* テキストエリア上部ツールバー */
     .textarea-toolbar {
@@ -192,6 +202,7 @@
 
   <div class="tabs">
     <button class="tab active" id="tab-new" onclick="setMode('new')">新規</button>
+    <button class="tab" id="tab-draft" onclick="setMode('draft')">下書き</button>
     <button class="tab" id="tab-edit" onclick="setMode('edit')">編集</button>
   </div>
 
@@ -201,6 +212,14 @@
       <select id="post-select" onchange="loadPost()">
         <option value="">-- 読み込み中... --</option>
       </select>
+    </div>
+  </div>
+
+  <div id="draft-selector">
+    <div class="field">
+      <label>下書きを選択</label>
+      <select id="draft-select" onchange="loadDraft()"></select>
+      <p class="hint">下書きは、保存した端末のこのブラウザにだけ残ります。</p>
     </div>
   </div>
 
@@ -244,7 +263,11 @@
   </div>
 
   <div class="action-row">
-    <button class="btn" id="submit-btn" onclick="submit()">投稿する</button>
+    <div class="action-main">
+      <button class="btn" id="submit-btn" onclick="submit()">投稿する</button>
+      <button class="btn btn-sub" id="draft-btn" onclick="saveDraft()">下書き保存</button>
+    </div>
+    <button class="btn-ghost" id="draft-delete-btn" onclick="deleteDraft()">この下書きを削除</button>
     <button class="btn-ghost" id="delete-btn" onclick="deletePost()">この記事を削除</button>
   </div>
   <div id="status" class="status"></div>
@@ -372,19 +395,112 @@
     } catch(e) { setStatus(`通信エラー: ${e.message}`, 'ng'); }
   }
 
+  // ---- 下書き ----
+  // リポジトリは誰でも読めるので、下書きはGitHubに送らずブラウザの中（localStorage）に置く
+  const DRAFTS_KEY = 'blog_drafts';
+  let currentDraftId = null;
+
+  function readDrafts() {
+    return JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]');
+  }
+
+  function writeDrafts(list) {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(list));
+  }
+
+  function formValues() {
+    return Object.fromEntries(['date', 'filename', 'tags', 'content'].map(id => [id, document.getElementById(id).value]));
+  }
+
+  function setCurrentDraft(id) {
+    currentDraftId = id;
+    document.getElementById('draft-delete-btn').classList.toggle('on', !!id);
+  }
+
+  // 開いている下書きに保存していない変更があれば、離れる前に確認する
+  function canLeaveDraft() {
+    const saved = currentDraftId && readDrafts().find(d => d.id === currentDraftId);
+    if (!saved) return true;
+    const now = formValues();
+    const changed = Object.keys(now).some(k => now[k] !== saved[k]);
+    return !changed || confirm('下書きに保存していない変更があります。保存せずに移動しますか？');
+  }
+
+  function renderDraftList() {
+    const select = document.getElementById('draft-select');
+    const drafts = readDrafts().sort((a, b) => b.savedAt - a.savedAt);
+    select.innerHTML = '';
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = drafts.length ? '-- 選択してください --' : '-- 下書きはありません --';
+    select.appendChild(first);
+    drafts.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.id;
+      opt.textContent = `${d.date}　${d.content.trim().replace(/\s+/g, ' ').slice(0, 30)}`;
+      select.appendChild(opt);
+    });
+    select.value = currentDraftId || '';
+  }
+
+  function saveDraft() {
+    const values = formValues();
+    if (!values.content.trim()) { setStatus('本文を書いてから保存してください', 'ng'); return; }
+    try {
+      const id = currentDraftId || String(Date.now());
+      const others = readDrafts().filter(d => d.id !== id);
+      writeDrafts([...others, { id, savedAt: Date.now(), ...values }]);
+      setCurrentDraft(id);
+      renderDraftList();
+      setStatus('下書きを保存しました（まだ公開されていません）✓', 'ok');
+    } catch (e) {
+      setStatus('下書きを保存できませんでした。本文をコピーして別の場所に残してください。', 'ng');
+    }
+  }
+
+  function loadDraft() {
+    const select = document.getElementById('draft-select');
+    if (!canLeaveDraft()) { select.value = currentDraftId; return; }
+    const d = readDrafts().find(x => x.id === select.value);
+    setCurrentDraft(d ? d.id : null);
+    if (!d) { resetForm(); setStatus('', ''); return; }
+    ['date', 'filename', 'tags', 'content'].forEach(k => { document.getElementById(k).value = d[k]; });
+    setStatus('下書きを開きました', 'ok', 3000);
+  }
+
+  // 下書きを一覧から消して、入力欄を空に戻す
+  function discardDraft(id) {
+    writeDrafts(readDrafts().filter(d => d.id !== id));
+    setCurrentDraft(null);
+    resetForm();
+    renderDraftList();
+  }
+
+  function deleteDraft() {
+    if (!currentDraftId || !confirm('この下書きを削除します。元に戻せません。よろしいですか？')) return;
+    discardDraft(currentDraftId);
+    setStatus('下書きを削除しました', 'ok', 3000);
+  }
+
   async function setMode(m) {
+    if (!canLeaveDraft()) return;
     mode = m;
     currentSHA = null;
+    setCurrentDraft(null);
     document.getElementById('tab-new').classList.toggle('active', m === 'new');
+    document.getElementById('tab-draft').classList.toggle('active', m === 'draft');
     document.getElementById('tab-edit').classList.toggle('active', m === 'edit');
+    document.getElementById('draft-selector').classList.toggle('on', m === 'draft');
+    document.getElementById('draft-btn').classList.toggle('off', m === 'edit');
     document.getElementById('edit-selector').classList.toggle('on', m === 'edit');
-    document.getElementById('page-title').textContent = m === 'new' ? '新しい記事' : '記事を編集';
-    document.getElementById('submit-btn').textContent = m === 'new' ? '投稿する' : '更新する';
+    document.getElementById('page-title').textContent = { new: '新しい記事', draft: '下書き', edit: '記事を編集' }[m];
+    document.getElementById('submit-btn').textContent = m === 'edit' ? '更新する' : '投稿する';
     document.getElementById('filename').readOnly = m === 'edit';
     updateViewLink(null);
     setStatus('', '');
-    if (m === 'new') resetForm();
-    else await fetchPostList();
+    if (m === 'edit') { await fetchPostList(); return; }
+    resetForm();
+    if (m === 'draft') renderDraftList();
   }
 
   function resetForm() {
@@ -463,11 +579,12 @@
     const tags = tagStr ? tagStr.split(',').map(t => t.trim()).filter(Boolean) : [];
     const tagsLine = tags.length ? `tags: [${tags.map(t => `"${t}"`).join(', ')}]\n` : '';
     const markdown = `---\ndate: '${isoDate(dateVal)}'\ndraft: false\ntitle: ''\n${tagsLine}---\n${body}`;
+    const draftId = currentDraftId;
     const btn = document.getElementById('submit-btn');
     btn.disabled = true;
-    setStatus(mode === 'new' ? '投稿中...' : '更新中...');
+    setStatus(mode === 'edit' ? '更新中...' : '投稿中...');
     const payload = {
-      message: mode === 'new' ? `add post ${filename}` : `update post ${filename}`,
+      message: mode === 'edit' ? `update post ${filename}` : `add post ${filename}`,
       content: toBase64(markdown),
       branch: 'main',
     };
@@ -477,8 +594,9 @@
       if (res.ok) {
         const data = await res.json();
         currentSHA = data.content?.sha || currentSHA;
-        setStatus(mode === 'new' ? '投稿しました。数分でサイトに反映されます ✓' : '更新しました。数分でサイトに反映されます ✓', 'ok');
-        if (mode === 'new') resetForm();
+        setStatus(mode === 'edit' ? '更新しました。数分でサイトに反映されます ✓' : '投稿しました。数分でサイトに反映されます ✓', 'ok');
+        if (draftId) discardDraft(draftId);
+        else if (mode !== 'edit') resetForm();
       } else {
         const err = await res.json();
         if (res.status === 422) setStatus('同名のファイルが既に存在します。ファイル名を変えてください。', 'ng');
@@ -508,7 +626,7 @@
   document.getElementById('date').value = t;
   document.getElementById('filename').value = filenameFromDate(t);
   document.getElementById('date').addEventListener('change', e => {
-    if (mode === 'new') document.getElementById('filename').value = filenameFromDate(e.target.value);
+    if (mode !== 'edit') document.getElementById('filename').value = filenameFromDate(e.target.value);
   });
 
   localStorage.getItem('gh_token') ? showEditor() : showSetup();
