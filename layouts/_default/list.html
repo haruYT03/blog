@@ -77,7 +77,24 @@
 </footer>
 {{- end }}
 
+<dialog class="photo-large" id="photo-large" aria-label="写真"><img alt=""></dialog>
+
 <script>
+// 写真を押すと画面いっぱいに表示し、もう一度押すと閉じる。Gyazo以外へのリンクがついた写真は、リンク先を開く
+const photoLarge = document.getElementById('photo-large');
+document.querySelectorAll('.log-content img').forEach(img => {
+    const link = img.closest('a');
+    if (link && !/(^|\.)gyazo\.com$/.test(link.hostname)) return;
+    img.addEventListener('click', e => {
+        e.preventDefault();
+        const large = photoLarge.querySelector('img');
+        large.src = img.src;
+        large.alt = img.alt;
+        photoLarge.showModal();
+    });
+});
+photoLarge.addEventListener('click', () => photoLarge.close());
+
 function copyAnchor(id) {
     const url = window.location.origin + window.location.pathname + "#" + id;
     navigator.clipboard.writeText(url).then(() => {
