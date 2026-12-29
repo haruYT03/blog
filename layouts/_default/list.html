@@ -16,7 +16,8 @@
 {{ end }}
 
 <div class="tag-menu-container">
-  <details class="tag-details">
+  {{ partial "post-list-menu.html" . }}
+  <details class="tag-details" name="top-menu">
     <summary class="tag-summary">Tags</summary>
     <div class="tag-dropdown">
       {{ range $name, $taxonomy := .Site.Taxonomies.tags }}
