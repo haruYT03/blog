@@ -30,7 +30,7 @@
     .tab.active { color: #333; border-bottom-color: #333; }
     .field { margin-bottom: 24px; }
     label { display: block; font-size: 0.78rem; color: #767676; margin-bottom: 6px; }
-    input[type="search"], input[type="text"], input[type="date"], input[type="password"] {
+    input[type="text"], input[type="date"], input[type="password"] {
       width: 100%; border: none; border-bottom: 1px solid #eee;
       padding: 6px 0; font-family: inherit; font-size: 1rem;
       color: #333; background: transparent; outline: none;
@@ -77,7 +77,6 @@
     /* 公開した記事・下書きの一覧 */
     #list-area { display: none; }
     #list-area.on { display: block; }
-    #search.off { display: none; }
     .list-item {
       display: block; width: 100%; padding: 16px 0; line-height: 1.6; text-align: left;
       background: none; border: none; border-bottom: 1px solid #eee;
@@ -242,7 +241,6 @@
   </div>
 
   <div id="list-area">
-    <input type="search" id="search" placeholder="言葉で探す" aria-label="言葉で探す" oninput="drawList()">
     <div id="list"></div>
     <p class="hint" id="draft-hint">下書きは、保存した端末のこのブラウザにだけ残ります。</p>
   </div>
@@ -560,42 +558,8 @@
     window.scrollTo(0, y);
   }
 
-  // items: { title, meta, text, body, open }。body は検索用の全文
-  let listItems = [];
-  let listEmptyText = '';
-
+  // 一覧を描く。items: { title, meta, text, open }
   function renderList(items, emptyText) {
-    listItems = items;
-    listEmptyText = emptyText;
-    document.getElementById('search').classList.toggle('off', !items.length);
-    drawList();
-  }
-
-  // 全角と半角、大文字と小文字、ひらがなとカタカナの違いを無視する
-  function normalize(text) {
-    return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-  }
-
-  // 言葉が本文の途中にあるときは、書き出しの代わりにその前後を見せる
-  function excerpt(item, words) {
-    if (!words.length || !item.body) return item.text;
-    const shown = normalize(`${item.title} ${item.meta} ${item.text.slice(0, 35)}`); // スマホの2行に確実に入る分だけ
-    const word = words.find(w => !shown.includes(w));
-    if (!word) return item.text;
-    const body = item.body.normalize('NFKC');
-    const at = normalize(body).indexOf(word);
-    if (at < 0) return item.text;
-    const from = Math.max(0, at - 15);
-    return (from ? '…' : '') + body.slice(from, from + 100);
-  }
-
-  function drawList() {
-    const words = normalize(document.getElementById('search').value).split(/\s+/).filter(Boolean);
-    const items = listItems.filter(item => {
-      const all = normalize([item.title, item.meta, item.text, item.body].join(' '));
-      return words.every(w => all.includes(w));
-    });
-    const emptyText = listItems.length ? '見つかりませんでした' : listEmptyText;
     const list = document.getElementById('list');
     list.innerHTML = '';
     if (!items.length) {
@@ -608,7 +572,7 @@
       const row = document.createElement('button');
       row.type = 'button';
       row.className = 'list-item';
-      [['list-title', item.title], ['list-meta', item.meta], ['list-text', excerpt(item, words)]].forEach(([cls, text]) => {
+      [['list-title', item.title], ['list-meta', item.meta], ['list-text', item.text]].forEach(([cls, text]) => {
         if (!text) return;
         const el = document.createElement('span');
         el.className = cls;
@@ -639,7 +603,6 @@
     const drafts = readDrafts().sort((a, b) => b.savedAt - a.savedAt);
     renderList(drafts.map(d => ({
       ...summarize(d.content),
-      body: d.content.replace(/\s+/g, ' '),
       meta: listMeta(d.date, d.tags.split(',').map(t => t.trim())),
       open: () => loadDraft(d.id),
     })), '下書きはありません');
@@ -696,7 +659,6 @@
   }
 
   function applyMode(m) {
-    if (m !== mode) document.getElementById('search').value = '';
     mode = m;
     loadId++;
     currentSHA = null;
@@ -737,13 +699,12 @@
       ? files.filter(f => f.name.endsWith('.md')).map(f => f.name.replace('.md', ''))
       : Object.keys(info);
     const posts = names
-      .map(name => ({ name, date: parseDateFromFilename(name) || '', title: name, snippet: '', text: '', tags: [], ...info[name] }))
+      .map(name => ({ name, date: parseDateFromFilename(name) || '', title: name, snippet: '', tags: [], ...info[name] }))
       .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
     renderList(posts.map(p => ({
       title: p.title || p.snippet || p.name,
       meta: listMeta(p.date, p.tags),
       text: p.title ? p.snippet : '',
-      body: p.text,
       open: () => loadPost(p.name),
     })), '記事を読み込めませんでした。少し待ってから、もう一度開いてください。');
     warnToken();
