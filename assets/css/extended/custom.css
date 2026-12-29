@@ -265,6 +265,11 @@ body {
     margin-bottom: 1.5rem; /* 1行半くらいのスペース */
 }
 
+/* 空行を2行あけたところ。1行あけより大きく空けて、話の区切りにする */
+.log-content .gap {
+    height: 2rem;
+}
+
 /* 2. <br> があっても高さが潰れないようにする保険 */
 .log-content br {
     display: block;
