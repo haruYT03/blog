@@ -1,7 +1,12 @@
-{{- /* /new/ の編集リスト用。記事ごとの ID・日付・書き出し */ -}}
+{{- /* /new/ の「公開した記事」の一覧用。記事ごとの ID・日付・見出し・書き出し・タグ */ -}}
 {{- $out := slice -}}
 {{- range where site.RegularPages "Section" "posts" -}}
-  {{- $snippet := .Plain | replaceRE `\s+` " " | strings.TrimSpace | truncate 40 "…" -}}
-  {{- $out = $out | append (dict "id" .File.TranslationBaseName "date" (.Date.Format "2006-01-02") "snippet" $snippet) -}}
+  {{- $text := .Plain | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- $title := "" -}}
+  {{- with findRESubmatch `(?s)<h[1-6][^>]*>(.*?)</h[1-6]>` .Content 1 -}}
+    {{- $title = index . 0 1 | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $snippet := strings.TrimPrefix $title $text | strings.TrimSpace | truncate 100 "…" | htmlUnescape -}}
+  {{- $out = $out | append (dict "id" .File.TranslationBaseName "date" (.Date.Format "2006-01-02") "title" $title "snippet" $snippet "tags" (.Params.tags | default slice)) -}}
 {{- end -}}
 {{- $out | jsonify -}}

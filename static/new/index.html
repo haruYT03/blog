@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>新しい記事</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -74,10 +74,19 @@
     #editor { display: none; }
     #setup.on { display: block; }
     #editor.on { display: block; }
-    #edit-selector { display: none; }
-    #edit-selector.on { display: block; }
-    #draft-selector { display: none; }
-    #draft-selector.on { display: block; }
+    /* 公開した記事・下書きの一覧 */
+    #list-area { display: none; }
+    #list-area.on { display: block; }
+    .list-item {
+      display: block; width: 100%; padding: 16px 0; line-height: 1.6; text-align: left;
+      background: none; border: none; border-bottom: 1px solid #eee;
+      font-family: inherit; color: #333; cursor: pointer;
+    }
+    .list-item:hover .list-title { text-decoration: underline; }
+    .list-title, .list-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    .list-title { font-size: 1rem; font-weight: 700; }
+    .list-meta { display: block; font-size: 0.78rem; color: #767676; }
+    .list-text { font-size: 0.85rem; color: #666; }
     .hint { font-size: 0.78rem; color: #767676; margin-top: 8px; }
 
     #form.off { display: none; }
@@ -87,8 +96,8 @@
     /* 選んだ記事・下書きへの操作 */
     .item-row { display: flex; gap: 20px; align-items: center; margin-bottom: 16px; }
     .item-row:not(:has(.on)) { display: none; }
-    #view-link, #delete-btn, #draft-delete-btn { display: none; }
-    #view-link.on, #delete-btn.on, #draft-delete-btn.on { display: inline-block; }
+    #back-btn, #view-link, #delete-btn, #draft-delete-btn { display: none; }
+    #back-btn.on, #view-link.on, #delete-btn.on, #draft-delete-btn.on { display: inline-block; }
     #view-link { font-size: 0.8rem; color: #767676; }
     #view-link:hover { color: #333; }
     #delete-btn, #draft-delete-btn { margin-left: auto; }
@@ -231,25 +240,14 @@
     <button class="tab" id="tab-edit" onclick="setMode('edit')">公開した記事</button>
   </div>
 
-  <div id="edit-selector">
-    <div class="field">
-      <label>記事を選択</label>
-      <select id="post-select" onchange="loadPost()">
-        <option value="">-- 読み込み中... --</option>
-      </select>
-    </div>
-  </div>
-
-  <div id="draft-selector">
-    <div class="field">
-      <label>下書きを選択</label>
-      <select id="draft-select" onchange="loadDraft()"></select>
-      <p class="hint">下書きは、保存した端末のこのブラウザにだけ残ります。</p>
-    </div>
+  <div id="list-area">
+    <div id="list"></div>
+    <p class="hint" id="draft-hint">下書きは、保存した端末のこのブラウザにだけ残ります。</p>
   </div>
 
   <div id="form">
   <div class="item-row">
+    <button class="btn-ghost" id="back-btn" onclick="setMode(mode)">← 一覧に戻る</button>
     <a id="view-link" href="#" target="_blank" rel="noopener">公開ページで見る</a>
     <button class="btn-ghost" id="draft-delete-btn" onclick="deleteDraft()">この下書きを削除</button>
     <button class="btn-ghost" id="delete-btn" onclick="deletePost()">この記事を削除</button>
@@ -377,6 +375,18 @@
     }
   }
 
+  // 読むだけならトークンなしでもできるので、トークンが無効でも一覧と記事は表示する
+  let tokenBad = false;
+  async function ghRead(path) {
+    const res = await ghFetch(path);
+    tokenBad = res.status === 401;
+    return tokenBad ? fetch(`https://api.github.com/repos/${OWNER}/${REPO}/${path}`) : res;
+  }
+
+  function warnToken() {
+    if (tokenBad) setStatus('トークンが正しくないため、見ることだけできます。更新するには、右上の「トークンを変更」から入れ直してください。', 'ng');
+  }
+
   function ghFetch(path, opts = {}) {
     const token = localStorage.getItem('gh_token');
     return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/${path}`, {
@@ -406,6 +416,8 @@
     if (!t) return;
     localStorage.setItem('gh_token', t);
     showEditor();
+    // 一覧を開いていたら、新しいトークンで読み直す
+    if (mode === 'edit' && document.getElementById('form').classList.contains('off')) setMode('edit');
   }
 
   // 記事を読み込んだ時だけ「公開ページで見る」と「削除」を出す
@@ -498,7 +510,7 @@
     return !isDirty() || confirm('保存していない変更があります。消して移動しますか？');
   }
 
-  async function restoreWork() {
+  function restoreWork() {
     let w = null;
     try { w = JSON.parse(localStorage.getItem(WORK_KEY)); } catch (e) {}
     if (!w || !w.values) return;
@@ -515,7 +527,6 @@
     updateViewLink(w.values.filename);
     keepWork();
     setStatus('前回の書きかけを開きました', 'ok', 5000);
-    if (mode === 'edit') await fetchPostList(w.values.filename);
   }
 
   function fillForm(values) {
@@ -526,6 +537,8 @@
   function showForm(on) {
     closePreview();
     document.getElementById('form').classList.toggle('off', !on);
+    document.getElementById('list-area').classList.toggle('on', !on);
+    document.getElementById('back-btn').classList.toggle('on', on && mode !== 'new');
     fitTextarea();
   }
 
@@ -545,21 +558,54 @@
     window.scrollTo(0, y);
   }
 
-  function renderDraftList() {
-    const select = document.getElementById('draft-select');
-    const drafts = readDrafts().sort((a, b) => b.savedAt - a.savedAt);
-    select.innerHTML = '';
-    const first = document.createElement('option');
-    first.value = '';
-    first.textContent = drafts.length ? '-- 選択してください --' : '-- 下書きはありません --';
-    select.appendChild(first);
-    drafts.forEach(d => {
-      const opt = document.createElement('option');
-      opt.value = d.id;
-      opt.textContent = `${d.date}　${d.content.trim().replace(/\s+/g, ' ').slice(0, 30)}`;
-      select.appendChild(opt);
+  // 一覧を描く。items: { title, meta, text, open }
+  function renderList(items, emptyText) {
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = emptyText;
+      list.appendChild(p);
+    }
+    items.forEach(item => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'list-item';
+      [['list-title', item.title], ['list-meta', item.meta], ['list-text', item.text]].forEach(([cls, text]) => {
+        if (!text) return;
+        const el = document.createElement('span');
+        el.className = cls;
+        el.textContent = text;
+        row.appendChild(el);
+      });
+      row.addEventListener('click', item.open);
+      list.appendChild(row);
     });
-    select.value = currentDraftId || '';
+  }
+
+  function listMeta(date, tags) {
+    return [date, ...tags].filter(Boolean).join('　');
+  }
+
+  // 下書きの本文から、一覧に出す見出しと書き出しを取り出す
+  function summarize(md) {
+    const lines = md
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .split('\n')
+      .map(l => l.replace(/^\s*(#+|[-*>])\s+/, '').replace(/\*\*/g, '').trim())
+      .filter(Boolean);
+    return { title: lines[0] || '（写真だけの下書き）', text: lines.slice(1).join(' ').slice(0, 100) };
+  }
+
+  function renderDraftList() {
+    const drafts = readDrafts().sort((a, b) => b.savedAt - a.savedAt);
+    renderList(drafts.map(d => ({
+      ...summarize(d.content),
+      meta: listMeta(d.date, d.tags.split(',').map(t => t.trim())),
+      open: () => loadDraft(d.id),
+    })), '下書きはありません');
   }
 
   function saveDraft() {
@@ -578,13 +624,12 @@
     }
   }
 
-  function loadDraft() {
-    const select = document.getElementById('draft-select');
-    if (!canLeave()) { select.value = currentDraftId || ''; return; }
-    const d = readDrafts().find(x => x.id === select.value);
-    setCurrentDraft(d ? d.id : null);
-    showForm(!!d);
-    if (!d) { resetForm(); setStatus('', ''); return; }
+  function loadDraft(id) {
+    const d = readDrafts().find(x => x.id === id);
+    if (!d) { renderDraftList(); return; }
+    setCurrentDraft(d.id);
+    showForm(true);
+    window.scrollTo(0, 0);
     fillForm({ date: d.date, filename: d.filename, tags: d.tags, content: d.content });
     markClean();
     setStatus('下書きを開きました', 'ok', 3000);
@@ -621,9 +666,9 @@
     document.getElementById('tab-new').classList.toggle('active', m === 'new');
     document.getElementById('tab-draft').classList.toggle('active', m === 'draft');
     document.getElementById('tab-edit').classList.toggle('active', m === 'edit');
-    document.getElementById('draft-selector').classList.toggle('on', m === 'draft');
+    document.getElementById('draft-hint').style.display = m === 'draft' ? '' : 'none';
+    document.getElementById('list').innerHTML = '';
     document.getElementById('draft-btn').classList.toggle('off', m === 'edit');
-    document.getElementById('edit-selector').classList.toggle('on', m === 'edit');
     document.getElementById('submit-btn').textContent = m === 'edit' ? '更新する' : '公開する';
     document.getElementById('filename').readOnly = m === 'edit';
     updateViewLink(null);
@@ -640,33 +685,29 @@
     markClean();
   }
 
-  async function fetchPostList(selected) {
-    const select = document.getElementById('post-select');
-    select.innerHTML = '<option value="">-- 読み込み中... --</option>';
-    // ファイル一覧はGitHub APIから（常に最新）、日付と書き出しはビルド時に出力した index.json から
-    const [res, info] = await Promise.all([ghFetch('contents/content/posts'), fetchPostIndex()]);
-    if (!res.ok) { setStatus('一覧の取得に失敗しました', 'ng'); return; }
-    const files = await res.json();
-    const mds = files
-      .filter(f => f.name.endsWith('.md'))
-      .map(f => {
-        const name = f.name.replace('.md', '');
-        const i = info[name];
-        return { name, path: f.path, date: i ? i.date : parseDateFromFilename(name), label: i ? i.snippet : name };
-      })
-      .sort((a, b) => {
-        if (a.date && b.date) return b.date.localeCompare(a.date);
-        if (a.date) return -1; if (b.date) return 1;
-        return a.name.localeCompare(b.name);
-      });
-    select.innerHTML = '<option value="">-- 選択してください --</option>';
-    mds.forEach(f => {
-      const opt = document.createElement('option');
-      opt.value = f.path;
-      opt.textContent = f.date ? `${f.date}　${f.label}` : f.label;
-      select.appendChild(opt);
-    });
-    if (selected) select.value = openPath = `content/posts/${selected}.md`;
+  async function fetchPostList() {
+    const id = loadId;
+    renderList([], '読み込み中...');
+    // 記事の一覧はGitHub APIから（常に最新）、見出しや書き出しはビルド時に出力した index.json から。
+    // GitHubから取れないときは index.json だけで表示する
+    const [files, info] = await Promise.all([
+      ghRead('contents/content/posts').then(res => res.ok ? res.json() : null).catch(() => null),
+      fetchPostIndex(),
+    ]);
+    if (id !== loadId || mode !== 'edit') return;
+    const names = files
+      ? files.filter(f => f.name.endsWith('.md')).map(f => f.name.replace('.md', ''))
+      : Object.keys(info);
+    const posts = names
+      .map(name => ({ name, date: parseDateFromFilename(name) || '', title: name, snippet: '', tags: [], ...info[name] }))
+      .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+    renderList(posts.map(p => ({
+      title: p.title || p.snippet || p.name,
+      meta: listMeta(p.date, p.tags),
+      text: p.title ? p.snippet : '',
+      open: () => loadPost(p.name),
+    })), '記事を読み込めませんでした。少し待ってから、もう一度開いてください。');
+    warnToken();
   }
 
   // 投稿直後でまだ index.json に載っていない記事や、取得失敗時はファイル名で表示する
@@ -681,38 +722,26 @@
     }
   }
 
-  let openPath = ''; // いま開いている記事
-
-  async function loadPost() {
-    const select = document.getElementById('post-select');
-    const path = select.value;
-    if (!canLeave()) { select.value = openPath; return; }
+  async function loadPost(filename) {
     const id = ++loadId;
-    openPath = '';
-    currentSHA = null;
-    resetForm();
-    updateViewLink(null);
-    showForm(false);
-    if (!path) { setStatus('', ''); return; }
-    select.disabled = true;
+    setStatus('読み込み中...', '');
     let data = null;
     try {
-      const res = await ghFetch(`contents/${path}`);
+      const res = await ghRead(`contents/content/posts/${filename}.md`);
       if (res.ok) data = await res.json();
     } catch (e) {}
-    select.disabled = false;
     if (id !== loadId) return;
-    if (!data) { select.value = ''; setStatus('記事を読み込めませんでした。もう一度選んでください。', 'ng'); return; }
-    openPath = path;
+    if (!data) { setStatus('記事を読み込めませんでした。もう一度選んでください。', 'ng'); return; }
     currentSHA = data.sha;
     const raw = fromBase64(data.content);
     const { date, tags, body } = parseFrontmatter(raw);
-    const filename = path.split('/').pop().replace('.md', '');
     fillForm({ date: date || today(), filename, tags: tags.join(', '), content: body });
     markClean();
     updateViewLink(filename);
     showForm(true);
+    window.scrollTo(0, 0);
     setStatus('読み込みました', 'ok', 3000);
+    warnToken();
   }
 
   async function submit() {
