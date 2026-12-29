@@ -1,0 +1,41 @@
+{{- /* Tags の横の「記事一覧」。押すと全部の記事のタイトルが出る。
+     タイトルは本文の最初の文字の行。見出しでも普通の文字でもよい */ -}}
+<details class="tag-details" name="top-menu" id="post-list-menu">
+  <summary class="tag-summary">記事一覧</summary>
+  <div class="tag-dropdown post-list">
+    {{- range where site.RegularPages "Section" "posts" }}
+    {{- $page := . }}
+    {{- $title := "" }}
+    {{- range split .RawContent "\n" }}
+      {{- if and (not $title) (strings.TrimSpace .) }}
+        {{- $title = strings.TrimSpace . | $page.RenderString | plainify | htmlUnescape | strings.TrimSpace }}
+      {{- end }}
+    {{- end }}
+    <a href="{{ "/" | relLangURL }}#{{ .File.TranslationBaseName }}" class="tag-item">{{ $title | default (.Date.Format "2006-01-02") }}</a>
+    {{- end }}
+  </div>
+</details>
+<script>
+(() => {
+    // 一覧の外か、一覧のタイトルを押したら閉じる
+    const menu = document.getElementById('post-list-menu');
+    document.addEventListener('click', e => {
+        if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
+    });
+
+    // 飛んだ先より上の写真があとから読み込まれると位置がずれるので、読む人が触るまで記事の頭に合わせ続ける
+    let target = null;
+    const align = () => target && target.scrollIntoView({ behavior: 'instant' });
+    const jump = () => {
+        target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        align();
+    };
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(type =>
+        addEventListener(type, () => { target = null; }, { passive: true }));
+    addEventListener('hashchange', jump);
+    addEventListener('DOMContentLoaded', () => {
+        new ResizeObserver(align).observe(document.querySelector('.log-container'));
+        if (location.hash) jump();
+    });
+})();
+</script>

@@ -293,3 +293,20 @@ body {
     color: #777;
     line-height: 1.7;
 }
+
+/* --- Tags の横の「記事一覧」 --- */
+#post-list-menu {
+    margin-right: 22px;
+}
+.post-list {
+    max-width: 100%;
+    max-height: 70vh;   /* 記事が増えたら、この中でスクロールする */
+    overflow-y: auto;
+}
+/* タイトルは途中で改行しない。入りきらない分は「…」 */
+.post-list .tag-item {
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
