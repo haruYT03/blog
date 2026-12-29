@@ -12,28 +12,30 @@
       font-family: "Zen Kaku Gothic New", sans-serif;
       color: #333;
       background: #fff;
-      padding: 40px 24px;
+      padding: 24px 24px 0;
       max-width: 720px;
       margin: 0 auto;
       line-height: 1.8;
     }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
-    h1 { font-size: 1rem; font-weight: 400; color: #aaa; }
-    .tabs { display: flex; margin-bottom: 32px; border-bottom: 1px solid #eee; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .back-link { font-size: 0.85rem; color: #767676; text-decoration: none; }
+    .back-link:hover { color: #333; }
+    h1 { font-size: 1rem; font-weight: 400; color: #666; }
+    .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #eee; }
     .tab {
       background: none; border: none; border-bottom: 2px solid transparent;
       margin-bottom: -1px; padding: 8px 20px;
-      font-family: inherit; font-size: 0.9rem; color: #bbb; cursor: pointer;
+      font-family: inherit; font-size: 0.9rem; color: #767676; cursor: pointer;
     }
     .tab.active { color: #333; border-bottom-color: #333; }
     .field { margin-bottom: 24px; }
-    label { display: block; font-size: 0.78rem; color: #bbb; margin-bottom: 6px; }
+    label { display: block; font-size: 0.78rem; color: #767676; margin-bottom: 6px; }
     input[type="text"], input[type="date"], input[type="password"] {
       width: 100%; border: none; border-bottom: 1px solid #eee;
       padding: 6px 0; font-family: inherit; font-size: 1rem;
       color: #333; background: transparent; outline: none;
     }
-    input[readonly] { color: #aaa; }
+    input[readonly] { color: #767676; }
     input:focus { border-bottom-color: #333; }
     select {
       width: 100%; border: none; border-bottom: 1px solid #eee;
@@ -43,24 +45,26 @@
     textarea {
       width: 100%; border: 1px solid #eee; border-radius: 4px;
       padding: 14px; font-family: inherit; font-size: 1rem;
-      color: #333; line-height: 1.8; min-height: 420px; resize: vertical; outline: none;
+      color: #333; line-height: 1.8; min-height: 55vh; resize: none; outline: none;
+      display: block; field-sizing: content; /* 書いた分だけ伸びる */
     }
     textarea:focus { border-color: #999; }
     .row { display: flex; gap: 24px; }
     .row .field { flex: 1; }
     .btn {
       background: #333; color: #fff; border: none;
-      padding: 12px 32px; font-family: inherit; font-size: 1rem; cursor: pointer; border-radius: 4px;
+      padding: 10px 22px; font-family: inherit; font-size: 1rem; cursor: pointer; border-radius: 4px;
     }
     .btn:hover { background: #000; }
     .btn:disabled { background: #ccc; cursor: not-allowed; }
     .btn-ghost {
       background: none; border: none; font-family: inherit;
-      font-size: 0.8rem; color: #ccc; cursor: pointer; text-decoration: underline; padding: 0;
+      font-size: 0.8rem; color: #767676; cursor: pointer; text-decoration: underline; padding: 0;
     }
-    .btn-ghost:hover { color: #999; }
-    .status { margin-top: 16px; font-size: 0.9rem; color: #aaa; min-height: 1.4em; transition: opacity 0.4s; }
-    .status.ok { color: #4a9d6f; }
+    .btn-ghost:hover { color: #333; }
+    .status { font-size: 0.85rem; color: #666; line-height: 1.5; transition: opacity 0.4s; }
+    .status:not(:empty) { margin-bottom: 8px; }
+    .status.ok { color: #2f7d53; }
     .status.ng { color: #c0392b; }
     .instructions { background: #f9f9f9; border-radius: 4px; padding: 20px 24px; margin-bottom: 28px; font-size: 0.9rem; color: #555; }
     .instructions ol { margin: 12px 0 0 20px; }
@@ -74,41 +78,60 @@
     #edit-selector.on { display: block; }
     #draft-selector { display: none; }
     #draft-selector.on { display: block; }
-    .hint { font-size: 0.78rem; color: #999; margin-top: 8px; }
+    .hint { font-size: 0.78rem; color: #767676; margin-top: 8px; }
 
-    /* この記事を見るリンク */
-    #view-link { display: none; font-size: 0.85rem; color: #999; text-decoration: none; margin-top: -10px; margin-bottom: 24px; }
-    #view-link.on { display: inline-block; }
+    #form.off { display: none; }
+    #form.off + .action-bar { border-top: none; }
+    #form.off + .action-bar .action-main { display: none; }
+
+    /* 選んだ記事・下書きへの操作 */
+    .item-row { display: flex; gap: 20px; align-items: center; margin-bottom: 16px; }
+    .item-row:not(:has(.on)) { display: none; }
+    #view-link, #delete-btn, #draft-delete-btn { display: none; }
+    #view-link.on, #delete-btn.on, #draft-delete-btn.on { display: inline-block; }
+    #view-link { font-size: 0.8rem; color: #767676; }
     #view-link:hover { color: #333; }
+    #delete-btn, #draft-delete-btn { margin-left: auto; }
+    #delete-btn:hover, #draft-delete-btn:hover { color: #c0392b; }
 
-    /* 投稿ボタンと削除ボタンの行 */
-    .action-row { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
-    #delete-btn { display: none; }
-    #delete-btn.on { display: inline-block; }
-    #delete-btn:hover { color: #c0392b; }
-    .action-main { display: flex; flex-wrap: wrap; gap: 12px; }
+    /* 日付・タグなど。ふだんは1行にたたんでおく */
+    .meta { margin-bottom: 14px; }
+    .meta summary { font-size: 0.85rem; color: #666; cursor: pointer; overflow-wrap: anywhere; }
+    .meta[open] summary { margin-bottom: 14px; }
+
+    /* 下に固定したボタンの行。長い記事でもすぐ押せる */
+    .action-bar {
+      position: sticky; bottom: 0; z-index: 50; background: #fff;
+      margin-top: 16px; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); border-top: 1px solid #eee;
+    }
+    .action-main { display: flex; gap: 8px; }
+    .action-main .btn { padding-left: 14px; padding-right: 14px; font-size: 0.9rem; white-space: nowrap; }
+    #preview-btn { margin-left: auto; }
     .btn-sub { background: #fff; color: #555; border: 1px solid #ccc; }
     .btn-sub:hover { background: #f9f9f9; color: #333; }
     #draft-btn.off { display: none; }
-    #draft-delete-btn { display: none; }
-    #draft-delete-btn.on { display: inline-block; }
-    #draft-delete-btn:hover { color: #c0392b; }
 
     /* テキストエリア上部ツールバー */
     .textarea-toolbar {
       display: flex;
-      justify-content: flex-end;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      position: relative;
+      gap: 6px;
+      padding: 6px 0;
+      position: sticky; top: 0; z-index: 40; background: #fff; /* 長い記事でも押せるように */
     }
     .tool-btn {
       background: none; border: 1px solid #eee; border-radius: 4px;
-      font-family: inherit; font-size: 0.75rem; color: #bbb;
-      padding: 3px 10px; cursor: pointer; line-height: 1.6;
+      font-family: inherit; font-size: 0.8rem; color: #666;
+      padding: 5px 9px; cursor: pointer; line-height: 1.6;
     }
     .tool-btn:hover { color: #333; border-color: #ccc; }
+
+    .tool-space { flex: 1; }
+
+    /* プレビュー */
+    #preview { display: none; width: 100%; min-height: 55vh; border: none; }
+    .previewing #preview { display: block; }
+    .previewing #editor-wrap, .previewing .meta { display: none; }
 
     /* チートシート（ドロップダウン） */
     .cs-details { position: relative; }
@@ -130,7 +153,7 @@
     .cs-details[open] .cs-panel { display: block; }
     .cs-panel table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     .cs-panel td { padding: 6px 8px; border-bottom: 1px solid #f4f4f4; vertical-align: top; }
-    .cs-panel td:first-child { color: #aaa; white-space: nowrap; width: 1%; padding-right: 14px; }
+    .cs-panel td:first-child { color: #666; white-space: nowrap; width: 1%; padding-right: 14px; }
     .cs-panel tr:last-child td { border-bottom: none; }
 
     /* Zen モード */
@@ -152,16 +175,17 @@
       border: none;
       font-family: inherit;
       font-size: 1.2rem;
-      color: #ddd;
+      color: #999;
       cursor: pointer;
       padding: 4px 8px;
       line-height: 1;
     }
-    .zen-close:hover { color: #999; }
+    .zen-close:hover { color: #333; }
     .zen-close.on { display: block; }
     .editor-wrap.zen textarea {
       width: 100%;
-      height: calc(100vh - 88px);
+      height: calc(100vh - 88px) !important;
+      height: calc(100dvh - 88px) !important;
       min-height: 0;
       border: none;
       font-size: 1.05rem;
@@ -191,19 +215,20 @@
     <input type="password" id="token-input" placeholder="github_pat_...">
   </div>
   <button class="btn" onclick="saveToken()">保存して始める</button>
+  <button class="btn btn-sub" id="setup-back" onclick="showEditor()">変更せずに戻る</button>
 </div>
 
 <!-- 記事編集画面 -->
 <div id="editor">
   <div class="header">
-    <h1 id="page-title">新しい記事</h1>
+    <a class="back-link" href="../">← ブログ</a>
     <button class="btn-ghost" onclick="showSetup()">トークンを変更</button>
   </div>
 
   <div class="tabs">
     <button class="tab active" id="tab-new" onclick="setMode('new')">新規</button>
     <button class="tab" id="tab-draft" onclick="setMode('draft')">下書き</button>
-    <button class="tab" id="tab-edit" onclick="setMode('edit')">編集</button>
+    <button class="tab" id="tab-edit" onclick="setMode('edit')">公開した記事</button>
   </div>
 
   <div id="edit-selector">
@@ -223,27 +248,41 @@
     </div>
   </div>
 
+  <div id="form">
+  <div class="item-row">
+    <a id="view-link" href="#" target="_blank" rel="noopener">公開ページで見る</a>
+    <button class="btn-ghost" id="draft-delete-btn" onclick="deleteDraft()">この下書きを削除</button>
+    <button class="btn-ghost" id="delete-btn" onclick="deletePost()">この記事を削除</button>
+  </div>
+
+  <details class="meta" id="meta">
+  <summary id="meta-summary"></summary>
   <div class="row">
     <div class="field">
-      <label>日付</label>
+      <label for="date">日付</label>
       <input type="date" id="date">
     </div>
     <div class="field">
-      <label>ファイル名</label>
+      <label for="filename">ファイル名（記事のURLになります）</label>
       <input type="text" id="filename" placeholder="260607">
     </div>
   </div>
 
   <div class="field">
-    <label>タグ（カンマ区切り）</label>
+    <label for="tags">タグ（カンマ区切り）</label>
     <input type="text" id="tags" placeholder="ゲーム, 買い物">
   </div>
 
-  <a id="view-link" href="#" target="_blank" rel="noopener">公開ページでこの記事を見る →</a>
+  </details>
 
-  <button class="zen-close" onclick="toggleZen()">×</button>
+  <button class="zen-close" aria-label="Zenを終わる" onclick="toggleZen()">×</button>
   <div class="editor-wrap" id="editor-wrap">
     <div class="textarea-toolbar">
+      <button type="button" class="tool-btn" onclick="insertHeading()">見出し</button>
+      <button type="button" class="tool-btn" onclick="wrapSelection('**', '**', '太字')">太字</button>
+      <button type="button" class="tool-btn" onclick="insertLink()">リンク</button>
+      <button type="button" class="tool-btn" onclick="insertImage()">写真</button>
+      <span class="tool-space"></span>
       <details class="cs-details" id="cs-details">
         <summary class="tool-btn">?</summary>
         <div class="cs-panel">
@@ -251,7 +290,7 @@
             <tr><td><code>**太字**</code></td><td><strong>太字</strong></td></tr>
             <tr><td><code>## 見出し</code></td><td>大きい見出し（<code>###</code> で中）</td></tr>
             <tr><td><code>[文字](URL)</code></td><td>リンク</td></tr>
-            <tr><td><code>![](URL)</code></td><td>画像</td></tr>
+            <tr><td><code>![](URL)</code></td><td>写真（画像のURLを貼るだけでもOK）</td></tr>
             <tr><td>Enter</td><td>改行</td></tr>
             <tr><td>空行を1行</td><td>少し空けて改行</td></tr>
           </table>
@@ -262,17 +301,21 @@
     <textarea id="content" placeholder="ここに書く"></textarea>
   </div>
 
-  <div class="action-row">
-    <div class="action-main">
-      <button class="btn" id="submit-btn" onclick="submit()">投稿する</button>
-      <button class="btn btn-sub" id="draft-btn" onclick="saveDraft()">下書き保存</button>
-    </div>
-    <button class="btn-ghost" id="draft-delete-btn" onclick="deleteDraft()">この下書きを削除</button>
-    <button class="btn-ghost" id="delete-btn" onclick="deletePost()">この記事を削除</button>
+  <iframe id="preview" title="プレビュー" sandbox="allow-same-origin allow-popups"></iframe>
+
   </div>
-  <div id="status" class="status"></div>
+
+  <div class="action-bar">
+    <div id="status" class="status" role="status"></div>
+    <div class="action-main">
+      <button class="btn" id="submit-btn" onclick="submit()">公開する</button>
+      <button class="btn btn-sub" id="draft-btn" onclick="saveDraft()">下書き保存</button>
+      <button class="btn btn-sub" id="preview-btn" onclick="togglePreview()">プレビュー</button>
+    </div>
+  </div>
 </div>
 
+<script src="marked.umd.js"></script>
 <script>
   const OWNER = 'haruYT03';
   const REPO  = 'blog';
@@ -280,6 +323,7 @@
   let mode = 'new';
   let currentSHA = null;
   let statusTimer = null;
+  let loadId = 0; // 記事の読み込み中に別の操作をしたら、古い結果を捨てるための番号
 
   function toBase64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -346,6 +390,7 @@
   }
 
   function showSetup() {
+    document.getElementById('setup-back').style.display = localStorage.getItem('gh_token') ? '' : 'none';
     document.getElementById('setup').classList.add('on');
     document.getElementById('editor').classList.remove('on');
   }
@@ -353,6 +398,7 @@
   function showEditor() {
     document.getElementById('setup').classList.remove('on');
     document.getElementById('editor').classList.add('on');
+    fitTextarea();
   }
 
   function saveToken() {
@@ -386,6 +432,7 @@
         currentSHA = null;
         resetForm();
         updateViewLink(null);
+        showForm(false);
         await fetchPostList();
         setStatus('削除しました。数分でサイトから消えます ✓', 'ok');
       } else {
@@ -417,13 +464,85 @@
     document.getElementById('draft-delete-btn').classList.toggle('on', !!id);
   }
 
-  // 開いている下書きに保存していない変更があれば、離れる前に確認する
-  function canLeaveDraft() {
-    const saved = currentDraftId && readDrafts().find(d => d.id === currentDraftId);
-    if (!saved) return true;
+  // ---- 書きかけの保護 ----
+  // 最後に開いた・保存した時点の内容（baseline）と違えば「書きかけ」とみなし、
+  // ブラウザに控えを残す。閉じてしまっても、次に開いたときに続きから書ける
+  const WORK_KEY = 'blog_working';
+  let baseline = null;
+  let workTimer = null;
+
+  function isDirty() {
     const now = formValues();
-    const changed = Object.keys(now).some(k => now[k] !== saved[k]);
-    return !changed || confirm('下書きに保存していない変更があります。保存せずに移動しますか？');
+    if (!baseline || (!now.content.trim() && !baseline.content.trim())) return false;
+    return Object.keys(now).some(k => now[k] !== baseline[k]);
+  }
+
+  function markClean() {
+    baseline = formValues();
+    clearTimeout(workTimer);
+    localStorage.removeItem(WORK_KEY);
+    formChanged();
+  }
+
+  function keepWork() {
+    clearTimeout(workTimer);
+    try {
+      if (isDirty()) localStorage.setItem(WORK_KEY, JSON.stringify({ mode, sha: currentSHA, draftId: currentDraftId, baseline, values: formValues() }));
+      else localStorage.removeItem(WORK_KEY);
+    } catch (e) {
+      setStatus('書きかけの控えを残せませんでした。本文をコピーして別の場所に残してください。', 'ng');
+    }
+  }
+
+  function canLeave() {
+    return !isDirty() || confirm('保存していない変更があります。消して移動しますか？');
+  }
+
+  async function restoreWork() {
+    let w = null;
+    try { w = JSON.parse(localStorage.getItem(WORK_KEY)); } catch (e) {}
+    if (!w || !w.values) return;
+    applyMode(w.mode);
+    if (w.mode === 'draft') {
+      if (!readDrafts().some(d => d.id === w.draftId)) { applyMode('new'); w.draftId = null; }
+    }
+    currentSHA = w.sha;
+    fillForm(w.values);
+    baseline = w.baseline;
+    setCurrentDraft(w.draftId);
+    if (mode === 'draft') renderDraftList();
+    showForm(true);
+    updateViewLink(w.values.filename);
+    keepWork();
+    setStatus('前回の書きかけを開きました', 'ok', 5000);
+    if (mode === 'edit') await fetchPostList(w.values.filename);
+  }
+
+  function fillForm(values) {
+    Object.keys(values).forEach(k => { document.getElementById(k).value = values[k]; });
+    formChanged();
+  }
+
+  function showForm(on) {
+    closePreview();
+    document.getElementById('form').classList.toggle('off', !on);
+    fitTextarea();
+  }
+
+  // 入力内容に合わせて、たたんだ1行の表示と入力欄の高さを直す
+  function formChanged() {
+    const v = formValues();
+    document.getElementById('meta-summary').textContent = `${v.date}　${v.tags.trim() ? 'タグ: ' + v.tags : 'タグなし'}`;
+    fitTextarea();
+  }
+
+  function fitTextarea() {
+    if (CSS.supports('field-sizing', 'content')) return;
+    const el = document.getElementById('content');
+    const y = window.scrollY;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 2 + 'px';
+    window.scrollTo(0, y);
   }
 
   function renderDraftList() {
@@ -451,8 +570,9 @@
       const others = readDrafts().filter(d => d.id !== id);
       writeDrafts([...others, { id, savedAt: Date.now(), ...values }]);
       setCurrentDraft(id);
+      markClean();
       renderDraftList();
-      setStatus('下書きを保存しました（まだ公開されていません）✓', 'ok');
+      setStatus('下書きを保存しました（まだ公開されていません）✓', 'ok', 5000);
     } catch (e) {
       setStatus('下書きを保存できませんでした。本文をコピーして別の場所に残してください。', 'ng');
     }
@@ -460,11 +580,13 @@
 
   function loadDraft() {
     const select = document.getElementById('draft-select');
-    if (!canLeaveDraft()) { select.value = currentDraftId; return; }
+    if (!canLeave()) { select.value = currentDraftId || ''; return; }
     const d = readDrafts().find(x => x.id === select.value);
     setCurrentDraft(d ? d.id : null);
+    showForm(!!d);
     if (!d) { resetForm(); setStatus('', ''); return; }
-    ['date', 'filename', 'tags', 'content'].forEach(k => { document.getElementById(k).value = d[k]; });
+    fillForm({ date: d.date, filename: d.filename, tags: d.tags, content: d.content });
+    markClean();
     setStatus('下書きを開きました', 'ok', 3000);
   }
 
@@ -474,6 +596,7 @@
     setCurrentDraft(null);
     resetForm();
     renderDraftList();
+    showForm(mode !== 'draft');
   }
 
   function deleteDraft() {
@@ -483,8 +606,16 @@
   }
 
   async function setMode(m) {
-    if (!canLeaveDraft()) return;
+    if (!canLeave()) return;
+    applyMode(m);
+    resetForm();
+    if (m === 'draft') renderDraftList();
+    if (m === 'edit') await fetchPostList();
+  }
+
+  function applyMode(m) {
     mode = m;
+    loadId++;
     currentSHA = null;
     setCurrentDraft(null);
     document.getElementById('tab-new').classList.toggle('active', m === 'new');
@@ -493,14 +624,11 @@
     document.getElementById('draft-selector').classList.toggle('on', m === 'draft');
     document.getElementById('draft-btn').classList.toggle('off', m === 'edit');
     document.getElementById('edit-selector').classList.toggle('on', m === 'edit');
-    document.getElementById('page-title').textContent = { new: '新しい記事', draft: '下書き', edit: '記事を編集' }[m];
-    document.getElementById('submit-btn').textContent = m === 'edit' ? '更新する' : '投稿する';
+    document.getElementById('submit-btn').textContent = m === 'edit' ? '更新する' : '公開する';
     document.getElementById('filename').readOnly = m === 'edit';
     updateViewLink(null);
     setStatus('', '');
-    if (m === 'edit') { await fetchPostList(); return; }
-    resetForm();
-    if (m === 'draft') renderDraftList();
+    showForm(m === 'new'); // 一覧から選ぶまでは入力欄を出さない
   }
 
   function resetForm() {
@@ -509,9 +637,10 @@
     document.getElementById('filename').value = filenameFromDate(t);
     document.getElementById('tags').value = '';
     document.getElementById('content').value = '';
+    markClean();
   }
 
-  async function fetchPostList() {
+  async function fetchPostList(selected) {
     const select = document.getElementById('post-select');
     select.innerHTML = '<option value="">-- 読み込み中... --</option>';
     // ファイル一覧はGitHub APIから（常に最新）、日付と書き出しはビルド時に出力した index.json から
@@ -537,6 +666,7 @@
       opt.textContent = f.date ? `${f.date}　${f.label}` : f.label;
       select.appendChild(opt);
     });
+    if (selected) select.value = openPath = `content/posts/${selected}.md`;
   }
 
   // 投稿直後でまだ index.json に載っていない記事や、取得失敗時はファイル名で表示する
@@ -551,38 +681,54 @@
     }
   }
 
+  let openPath = ''; // いま開いている記事
+
   async function loadPost() {
-    const path = document.getElementById('post-select').value;
-    if (!path) { updateViewLink(null); return; }
-    setStatus('読み込み中...', '');
-    const res = await ghFetch(`contents/${path}`);
-    if (!res.ok) { setStatus('読み込みに失敗しました', 'ng'); return; }
-    const data = await res.json();
+    const select = document.getElementById('post-select');
+    const path = select.value;
+    if (!canLeave()) { select.value = openPath; return; }
+    const id = ++loadId;
+    openPath = '';
+    currentSHA = null;
+    resetForm();
+    updateViewLink(null);
+    showForm(false);
+    if (!path) { setStatus('', ''); return; }
+    select.disabled = true;
+    let data = null;
+    try {
+      const res = await ghFetch(`contents/${path}`);
+      if (res.ok) data = await res.json();
+    } catch (e) {}
+    select.disabled = false;
+    if (id !== loadId) return;
+    if (!data) { select.value = ''; setStatus('記事を読み込めませんでした。もう一度選んでください。', 'ng'); return; }
+    openPath = path;
     currentSHA = data.sha;
     const raw = fromBase64(data.content);
     const { date, tags, body } = parseFrontmatter(raw);
     const filename = path.split('/').pop().replace('.md', '');
-    document.getElementById('date').value = date || today();
-    document.getElementById('filename').value = filename;
-    document.getElementById('tags').value = tags.join(', ');
-    document.getElementById('content').value = body;
+    fillForm({ date: date || today(), filename, tags: tags.join(', '), content: body });
+    markClean();
     updateViewLink(filename);
+    showForm(true);
     setStatus('読み込みました', 'ok', 3000);
   }
 
   async function submit() {
     const dateVal  = document.getElementById('date').value;
-    const filename = document.getElementById('filename').value.trim();
+    let filename   = document.getElementById('filename').value.trim();
     const tagStr   = document.getElementById('tags').value;
     const body     = document.getElementById('content').value;
     if (!filename || !body.trim()) { setStatus('ファイル名と本文は必須です', 'ng'); return; }
     const tags = tagStr ? tagStr.split(',').map(t => t.trim()).filter(Boolean) : [];
     const tagsLine = tags.length ? `tags: [${tags.map(t => `"${t}"`).join(', ')}]\n` : '';
     const markdown = `---\ndate: '${isoDate(dateVal)}'\ndraft: false\ntitle: ''\n${tagsLine}---\n${body}`;
+    if (mode !== 'edit' && !confirm('この記事を公開します。よろしいですか？')) return;
     const draftId = currentDraftId;
     const btn = document.getElementById('submit-btn');
     btn.disabled = true;
-    setStatus(mode === 'edit' ? '更新中...' : '投稿中...');
+    setStatus(mode === 'edit' ? '更新中...' : '公開中...');
     const payload = {
       message: mode === 'edit' ? `update post ${filename}` : `add post ${filename}`,
       content: toBase64(markdown),
@@ -590,21 +736,143 @@
     };
     if (mode === 'edit' && currentSHA) payload.sha = currentSHA;
     try {
-      const res = await ghFetch(`contents/content/posts/${filename}.md`, { method: 'PUT', body: JSON.stringify(payload) });
+      const put = () => ghFetch(`contents/content/posts/${filename}.md`, { method: 'PUT', body: JSON.stringify(payload) });
+      let res = await put();
+      // 同じ日の2本目以降は、日付のファイル名に -2, -3 … を付けて公開する
+      const auto = filenameFromDate(dateVal);
+      const isAuto = mode !== 'edit' && filename === auto;
+      for (let n = 2; isAuto && res.status === 422 && n <= 9; n++) {
+        filename = `${auto}-${n}`;
+        payload.message = `add post ${filename}`;
+        res = await put();
+      }
       if (res.ok) {
         const data = await res.json();
         currentSHA = data.content?.sha || currentSHA;
-        setStatus(mode === 'edit' ? '更新しました。数分でサイトに反映されます ✓' : '投稿しました。数分でサイトに反映されます ✓', 'ok');
-        if (draftId) discardDraft(draftId);
+        if (draftId) { discardDraft(draftId); applyMode('new'); }
         else if (mode !== 'edit') resetForm();
+        else markClean();
+        closePreview();
+        setStatus(mode === 'edit' ? '更新しました。数分でサイトに反映されます ✓' : '公開しました。数分でサイトに反映されます ✓', 'ok');
       } else {
         const err = await res.json();
         if (res.status === 422) setStatus('同名のファイルが既に存在します。ファイル名を変えてください。', 'ng');
+        else if (res.status === 409) setStatus('別の場所でこの記事が変更されています。本文をコピーしてから、記事を選び直してください。', 'ng');
         else if (res.status === 401) setStatus('トークンが無効です。再設定してください。', 'ng');
         else setStatus(`エラー: ${err.message}`, 'ng');
       }
     } catch(e) { setStatus(`通信エラー: ${e.message}`, 'ng'); }
     btn.disabled = false;
+  }
+
+  // ---- 書くのを助けるボタン ----
+  // execCommand を使うと、Ctrl+Z（取り消し）がそのまま効く
+  function insertText(text, selectFrom, selectTo) {
+    const el = document.getElementById('content');
+    const start = el.selectionStart;
+    el.focus();
+    if (!document.execCommand('insertText', false, text)) {
+      el.setRangeText(text, start, el.selectionEnd, 'end');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (selectFrom !== undefined) el.setSelectionRange(start + selectFrom, start + selectTo);
+  }
+
+  function selectedText() {
+    const el = document.getElementById('content');
+    return el.value.slice(el.selectionStart, el.selectionEnd);
+  }
+
+  function wrapSelection(before, after, sample) {
+    const text = selectedText() || sample;
+    insertText(before + text + after, before.length, before.length + text.length);
+  }
+
+  function insertHeading() {
+    const el = document.getElementById('content');
+    const pos = el.selectionStart;
+    const lineStart = el.value.lastIndexOf('\n', pos - 1) + 1;
+    if (el.value.startsWith('### ', lineStart)) return;
+    el.setSelectionRange(lineStart, lineStart);
+    insertText('### ');
+    el.setSelectionRange(pos + 4, pos + 4);
+  }
+
+  function insertLink() {
+    const text = selectedText() || '文字';
+    insertText(`[${text}](URL)`, text.length + 3, text.length + 6);
+  }
+
+  function insertImage() {
+    insertText('![](写真のURL)', 4, 10);
+  }
+
+  // 画像のURLだけを貼り付けたら、写真として表示される書き方に直す
+  function pasteUrl(e) {
+    const text = e.clipboardData.getData('text/plain').trim();
+    const box = e.target;
+    // [文字](URL) や ![](URL) のURL部分に貼ったら、続きが書けるようにカーソルをカッコの外へ出す
+    if (/^https?:\/\/\S+$/.test(text) && box.value.slice(0, box.selectionStart).endsWith('](') && box.value[box.selectionEnd] === ')') {
+      e.preventDefault();
+      insertText(text, text.length + 1, text.length + 1);
+      return;
+    }
+    if (!/^https?:\/\/[^\s()<>]+\.(jpe?g|png|gif|webp)(\?[^\s()<>]*)?$/i.test(text)) return;
+    if (/[("'=<]$/.test(box.value.slice(0, box.selectionStart))) return; // リンクやタグの中ではそのまま貼る
+    e.preventDefault();
+    insertText(`![](${text})`);
+  }
+
+  // ---- プレビュー ----
+  // 見た目はブログの custom.css に合わせている。スクリプトが動かない枠の中に表示する
+  const PREVIEW_CSS = `
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Zen Kaku Gothic New", sans-serif; color: #333; line-height: 1.8; overflow-wrap: anywhere; }
+    .date { color: #888; margin-bottom: 0.5rem; }
+    p, ul, ol, blockquote, pre, table { margin-bottom: 1.5rem; }
+    ul, ol { padding-left: 1.5em; }
+    h1, h2, h3, h4 { line-height: 1.4; margin-bottom: 1rem; }
+    h2 { font-size: 1.2rem; margin-top: 1.5em; margin-bottom: 0.5em; }
+    br { display: block; content: ""; margin-bottom: 0.5em; }
+    img { max-width: 100%; height: auto; }
+    a { color: #000; }
+    blockquote { border-left: 3px solid #ccc; padding-left: 14px; }
+  `;
+
+  function fitPreview() {
+    const frame = document.getElementById('preview');
+    const doc = frame.contentDocument;
+    if (doc && doc.body) frame.style.height = doc.body.offsetHeight + 24 + 'px';
+  }
+
+  function togglePreview() {
+    const form = document.getElementById('form');
+    if (form.classList.contains('previewing')) { closePreview(); return; }
+    const v = formValues();
+    const frame = document.getElementById('preview');
+    const fonts = 'https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap';
+    frame.onload = () => {
+      fitPreview();
+      new ResizeObserver(fitPreview).observe(frame.contentDocument.body);
+    };
+    frame.srcdoc = `<!DOCTYPE html><base target="_blank"><link href="${fonts}" rel="stylesheet"><style>${PREVIEW_CSS}</style>`
+      + `<body><p class="date">${v.date}</p>${marked.parse(v.content, { breaks: true, gfm: true })}</body>`;
+    form.classList.add('previewing');
+    document.getElementById('preview-btn').textContent = '書くのに戻る';
+    window.scrollTo(0, 0);
+  }
+
+  function closePreview() {
+    document.getElementById('form').classList.remove('previewing');
+    document.getElementById('preview-btn').textContent = 'プレビュー';
+    fitTextarea();
+  }
+
+  // 起動時は控えを消さないように、空の入力欄を用意してから書きかけを戻す
+  function startForm() {
+    const work = localStorage.getItem(WORK_KEY);
+    resetForm();
+    if (work) { localStorage.setItem(WORK_KEY, work); restoreWork(); }
   }
 
   function toggleZen() {
@@ -622,14 +890,21 @@
   });
 
   // 起動
-  const t = today();
-  document.getElementById('date').value = t;
-  document.getElementById('filename').value = filenameFromDate(t);
   document.getElementById('date').addEventListener('change', e => {
     if (mode !== 'edit') document.getElementById('filename').value = filenameFromDate(e.target.value);
   });
+  document.getElementById('form').addEventListener('input', () => {
+    formChanged();
+    clearTimeout(workTimer);
+    workTimer = setTimeout(keepWork, 500);
+  });
+  document.getElementById('form').addEventListener('change', () => { formChanged(); keepWork(); });
+  document.getElementById('content').addEventListener('paste', pasteUrl);
+  // スマホでアプリを切り替えたときや、閉じる直前にも控えを残す
+  document.addEventListener('visibilitychange', () => { if (document.hidden && isDirty()) keepWork(); });
 
   localStorage.getItem('gh_token') ? showEditor() : showSetup();
+  startForm();
 </script>
 </body>
 </html>
