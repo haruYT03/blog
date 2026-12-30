@@ -1,11 +1,12 @@
 {{- /* 記事の本文。空行を2行以上あけたところは、増えた1行ごとに <div class="gap"> を入れて間隔を広げる。
-     /new/ のプレビュー（withGaps）も同じ決まり */ -}}
+     空行を入れずに続けて書いた写真は、横に並べる（class="photos"）。
+     /new/ のプレビュー（withGaps と withPhotoRows）も同じ決まり */ -}}
+{{- $html := .Content -}}
 {{- $md := .RawContent | replaceRE `\r\n` "\n" | strings.TrimSpace | replaceRE `\n(?:[ \t]*\n){2}` "\n\n\n" -}}
 {{- if and (in $md "\n\n\n") (not (in $md "```")) -}}
   {{- range seq 5 -}}
     {{- $md = $md | replaceRE `(\n\n(?:<div class="gap"></div>\n\n)*)[ \t]*\n` "${1}<div class=\"gap\"></div>\n\n" -}}
   {{- end -}}
-  {{- .RenderString (dict "display" "block") $md -}}
-{{- else -}}
-  {{- .Content -}}
+  {{- $html = .RenderString (dict "display" "block") $md -}}
 {{- end -}}
+{{- $html | replaceRE `<p>((?:\s*(?:<a [^>]*>)?\s*<img [^>]*>\s*(?:</a>)?\s*(?:<br\s*/?>)?){2,}\s*)</p>` `<p class="photos">${1}</p>` | safeHTML -}}
