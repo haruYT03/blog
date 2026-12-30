@@ -94,6 +94,12 @@ document.querySelectorAll('.log-content img').forEach(img => {
         photoLarge.showModal();
     });
 });
+// 横に並べる写真の高さをそろえるため、縦横比をCSSに渡す
+document.querySelectorAll('.photos img').forEach(img => {
+    const setRatio = () => (img.closest('a') || img).style.setProperty('--ratio', img.naturalWidth / img.naturalHeight || 1);
+    img.complete ? setRatio() : img.addEventListener('load', setRatio);
+});
+
 photoLarge.addEventListener('click', () => photoLarge.close());
 
 function copyAnchor(id) {

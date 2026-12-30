@@ -274,6 +274,29 @@ body {
     height: auto;
     cursor: zoom-in;
 }
+/* 続けて書いた写真は横に並べる。--ratio は写真の縦横比（横÷縦）で、読み込んだあとに入る。
+   比に合わせて幅を分けるので、縦長と横長が混ざっても高さがそろう。入りきらない分は次の行へ */
+.log-content .photos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+.log-content .photos > br {
+    display: none;
+}
+.log-content .photos > * {
+    --row: min(180px, 25vw);
+    --max: min(450px, 70vw);
+    flex: var(--ratio, 1) 1 calc(var(--ratio, 1) * var(--row));
+    max-width: calc(var(--ratio, 1) * var(--max));
+    min-width: 0;
+}
+.log-content .photos img {
+    display: block;
+    width: 100%;
+    max-height: none;
+}
 .photo-large {
     width: 100vw;
     height: 100vh;

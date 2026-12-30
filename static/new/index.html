@@ -291,6 +291,7 @@
             <tr><td><code>## 見出し</code></td><td>大きい見出し（<code>###</code> で中）</td></tr>
             <tr><td><code>[文字](URL)</code></td><td>リンク</td></tr>
             <tr><td><code>![](URL)</code></td><td>写真（画像のURLを貼るだけでもOK）</td></tr>
+            <tr><td>写真を続けて書く</td><td>横に並ぶ（間に空行を入れると縦に並ぶ）</td></tr>
             <tr><td>Enter</td><td>改行</td></tr>
             <tr><td>空行を1行</td><td>少し空けて改行</td></tr>
             <tr><td>空行を2行</td><td>大きく空けて、話の区切りに</td></tr>
@@ -905,6 +906,27 @@
     h2 { font-size: 1.2rem; margin-top: 1.5em; margin-bottom: 0.5em; }
     br { display: block; content: ""; margin-bottom: 0.5em; }
     img { max-width: 100%; max-height: min(450px, 75vw); }
+    .photos {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .photos > br {
+        display: none;
+    }
+    .photos > * {
+        --row: min(180px, 25vw);
+        --max: min(450px, 75vw);
+        flex: var(--ratio, 1) 1 calc(var(--ratio, 1) * var(--row));
+        max-width: calc(var(--ratio, 1) * var(--max));
+        min-width: 0;
+    }
+    .photos img {
+        display: block;
+        width: 100%;
+        max-height: none;
+    }
     a { color: #000; }
     blockquote { border-left: 3px solid #ccc; padding-left: 14px; }
   `;
@@ -913,6 +935,18 @@
   function withGaps(md) {
     if (md.includes('```')) return md;
     return md.trim().replace(/\n(?:[ \t]*\n){2,}/g, m => '\n\n' + '<div class="gap"></div>\n\n'.repeat(Math.min(m.split('\n').length - 3, 5)));
+  }
+
+  // 空行を入れずに続けて書いた写真を横に並べる。これも post-body.html と同じ決まり
+  function withPhotoRows(html) {
+    return html.replace(/<p>((?:\s*(?:<a [^>]*>)?\s*<img [^>]*>\s*(?:<\/a>)?\s*(?:<br\s*\/?>)?){2,}\s*)<\/p>/g, '<p class="photos">$1</p>');
+  }
+
+  function setPhotoRatios(doc) {
+    doc.querySelectorAll('.photos img').forEach(img => {
+      const setRatio = () => (img.closest('a') || img).style.setProperty('--ratio', img.naturalWidth / img.naturalHeight || 1);
+      img.complete ? setRatio() : img.addEventListener('load', setRatio);
+    });
   }
 
   function fitPreview() {
@@ -928,11 +962,12 @@
     const frame = document.getElementById('preview');
     const fonts = 'https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap';
     frame.onload = () => {
+      setPhotoRatios(frame.contentDocument);
       fitPreview();
       new ResizeObserver(fitPreview).observe(frame.contentDocument.body);
     };
     frame.srcdoc = `<!DOCTYPE html><base target="_blank"><link href="${fonts}" rel="stylesheet"><style>${PREVIEW_CSS}</style>`
-      + `<body><p class="date">${v.date}</p>${marked.parse(withGaps(v.content), { breaks: true, gfm: true })}</body>`;
+      + `<body><p class="date">${v.date}</p>${withPhotoRows(marked.parse(withGaps(v.content), { breaks: true, gfm: true }))}</body>`;
     form.classList.add('previewing');
     document.getElementById('preview-btn').textContent = '書くのに戻る';
     window.scrollTo(0, 0);
