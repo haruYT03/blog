@@ -272,6 +272,8 @@ body {
     max-height: min(450px, 70vw); /* 前がパソコン、後ろがスマホ */
     width: auto;
     height: auto;
+    outline: 2px solid #0000ee; /* 昔のWebの、リンクつき画像の青いふち */
+    outline-offset: -2px; /* 内側に引いて、写真の大きさを変えない */
     cursor: zoom-in;
 }
 /* 続けて書いた写真は横に並べる。--ratio は写真の縦横比（横÷縦）で、読み込んだあとに入る。
