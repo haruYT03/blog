@@ -265,6 +265,32 @@ body {
     margin-bottom: 1.5rem; /* 1行半くらいのスペース */
 }
 
+/* 写真は高さに上限をつける。横長は本文の幅いっぱい、縦長は小さめになる。
+   押すと大きく表示する（layouts/_default/list.html） */
+.log-content img {
+    max-width: 100%;
+    max-height: min(450px, 70vw); /* 前がパソコン、後ろがスマホ */
+    width: auto;
+    height: auto;
+    cursor: zoom-in;
+}
+.photo-large {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: none;
+    background: rgba(0, 0, 0, 0.85);
+    cursor: zoom-out;
+}
+.photo-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 /* 空行を2行あけたところ。1行あけより大きく空けて、話の区切りにする */
 .log-content .gap {
     height: 2rem;
